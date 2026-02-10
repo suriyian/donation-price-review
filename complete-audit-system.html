@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字关爱平台 - 商家捐赠物价格审核系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* 头部导航 */
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .logo::before {
+            content: "❤️";
+            font-size: 2rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 主要内容区域 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            height: fit-content;
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .pending-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .pending-item {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid #e9ecef;
+        }
+
+        .pending-item:hover {
+            background: #e9ecef;
+            border-left-color: #667eea;
+        }
+
+        .pending-item.active {
+            background: #667eea;
+            color: white;
+            border-left-color: #764ba2;
+        }
+
+        .pending-item h4 {
+            font-size: 0.9rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .pending-item p {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: grid;
+            gap: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header h2 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+        }
+
+        .ai-badge {
+            background: linear-gradient(135deg, #ffd93d, #ff6b35);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .ai-badge::before {
+            content: "🤖";
+        }
+
+        /* 商品信息区 */
+        .product-info {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .product-image {
+            width: 200px;
+            height: 200px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            border: 3px dashed #dee2e6;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .product-details {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .product-name {
+            color: #2c3e50;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .product-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .meta-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .meta-value {
+            color: #2c3e50;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        /* 价格对比 */
+        .price-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .price-card {
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+        }
+
+        .price-card.declared {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+        }
+
+        .price-card.market {
+            background: linear-gradient(135deg, #51cf66, #40c057);
+        }
+
+        .price-card.regional {
+            background: linear-gradient(135deg, #74c0fc, #339af0);
+        }
+
+        .price-card.history {
+            background: linear-gradient(135deg, #ffd93d, #ff6b35);
+        }
+
+        .price-card.suggested {
+            background: linear-gradient(135deg, #b197fc, #8c7ae6);
+        }
+
+        .price-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .price-diff {
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            opacity: 0.9;
+        }
+
+        /* 风险评估 */
+        .risk-assessment {
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .risk-assessment.high {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+        }
+
+        .risk-assessment.medium {
+            background: linear-gradient(135deg, #ffd93d, #ff6b35);
+            color: white;
+        }
+
+        .risk-assessment.low {
+            background: linear-gradient(135deg, #51cf66, #40c057);
+            color: white;
+        }
+
+        .risk-level {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .risk-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .risk-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .risk-item h4 {
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .risk-item p {
+            font-size: 0.9rem;
+            opacity: 0.95;
+        }
+
+        /* 图表区域 */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 2rem;
+        }
+
+        /* 商家历史分析 */
+        .history-section {
+            margin-top: 2rem;
+        }
+
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .history-records {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-record {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: 150px 1fr 100px;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .record-status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .record-status.approved {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+
+        .record-status.rejected {
+            background: #ffe3e3;
+            color: #c92a2a;
+        }
+
+        /* AI建议 */
+        .ai-suggestion {
+            background: linear-gradient(135deg, #ffd93d, #ff6b35);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* 审核操作 */
+        .action-section {
+            margin-top: 2rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .btn-approve {
+            background: linear-gradient(135deg, #51cf66, #40c057);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-approve:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(64, 192, 87, 0.4);
+        }
+
+        .btn-reject {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-reject:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(238, 90, 82, 0.4);
+        }
+
+        .btn-request {
+            background: linear-gradient(135deg, #74c0fc, #339af0);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-request:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(51, 154, 240, 0.4);
+        }
+
+        .comment-section {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .comment-section label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .comment-section textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        .comment-section textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* 模态框 - 录入界面 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            font-size: 1.8rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .close-btn:hover {
+            color: #2c3e50;
+        }
+
+        /* 录入方式选择 */
+        .input-method-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .tab-btn:hover {
+            border-color: #667eea;
+        }
+
+        /* 拍照上传区域 */
+        .upload-area {
+            border: 3px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+        }
+
+        .upload-area.dragging {
+            border-color: #667eea;
+            background: #e7f5ff;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        /* 表单输入 */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* 通知提示 */
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 2000;
+            display: none;
+            animation: slideInRight 0.3s ease;
+        }
+
+        .notification.active {
+            display: block;
+        }
+
+        .notification.success {
+            border-left: 4px solid #51cf66;
+        }
+
+        .notification.error {
+            border-left: 4px solid #ff6b6b;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* 快捷键提示 */
+        .shortcuts-hint {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .shortcuts-hint kbd {
+            background: white;
+            border: 1px solid #dee2e6;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                max-height: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .product-info {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .price-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部导航 -->
+        <header class="header">
+            <div class="logo">数字关爱平台 - 价格审核系统</div>
+            <div class="header-actions">
+                <button class="btn-secondary" onclick="showInputModal()">📸 新增商品</button>
+                <button class="btn-primary" onclick="showInputModal()">✍️ 手动录入</button>
+            </div>
+        </header>
+
+        <!-- 主布局 -->
+        <div class="main-layout">
+            <!-- 侧边栏 - 待审核列表 -->
+            <aside class="sidebar">
+                <h3>待审核列表 (12)</h3>
+                <div class="pending-list">
+                    <div class="pending-item active" onclick="loadProduct(1)">
+                        <h4>有机大米 5kg装</h4>
+                        <p>爱心超市 - 北京东城区</p>
+                        <p style="color: #e74c3c; font-weight: bold;">高风险</p>
+                    </div>
+                    <div class="pending-item" onclick="loadProduct(2)">
+                        <h4>食用油 5L装</h4>
+                        <p>便利店 - 北京朝阳区</p>
+                        <p style="color: #ffa502; font-weight: bold;">中风险</p>
+                    </div>
+                    <div class="pending-item" onclick="loadProduct(3)">
+                        <h4>鸡蛋 30枚</h4>
+                        <p>生鲜超市 - 北京海淀区</p>
+                        <p style="color: #26de81; font-weight: bold;">低风险</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 主内容区 -->
+            <main class="main-content">
+                <!-- 商品信息卡片 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>商品信息</h2>
+                        <div class="ai-badge">AI智能分析</div>
+                    </div>
+
+                    <div class="product-info">
+                        <div class="product-image">
+                            <span>🌾</span>
+                        </div>
+                        <div class="product-details">
+                            <h1 class="product-name">有机大米 5kg装</h1>
+                            <div class="product-meta">
+                                <div class="meta-item">
+                                    <span class="meta-label">商家名称</span>
+                                    <span class="meta-value">爱心超市（王府井店）</span>
+                                </div>
+                                <div class="meta-item">
+                                    <span class="meta-label">所在地区</span>
+                                    <span class="meta-value">北京市东城区</span>
+                                </div>
+                                <div class="meta-item">
+                                    <span class="meta-label">提交时间</span>
+                                    <span class="meta-value">2026-02-10 14:30</span>
+                                </div>
+                                <div class="meta-item">
+                                    <span class="meta-label">商品类别</span>
+                                    <span class="meta-value">粮油米面</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 价格对比图表 -->
+                    <div class="chart-container" style="height: 400px;">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- AI风险评估 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>AI风险评估</h2>
+                    </div>
+
+                    <div class="risk-assessment high">
+                        <div class="risk-level">⚠️ 高风险警告</div>
+                        <div class="risk-details">
+                            <div class="risk-item">
+                                <h4>价格异常检测</h4>
+                                <p>• 申报价格比市场价高出 <strong>36.9%</strong>，超过预警阈值(30%)</p>
+                                <p>• 区域价格对比：同区域同类商品平均价格 <strong>¥62.5</strong>，申报价格明显偏高</p>
+                            </div>
+                            <div class="risk-item">
+                                <h4>商家历史分析</h4>
+                                <p>该商家过去3个月平均溢价率 <strong>28%</strong>，存在定价偏高趋势</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ai-suggestion">
+                        💡 AI建议：建议驳回申请。价格明显偏高，可能存在引流嫌疑，建议要求商家调整价格或提供价格合理性说明。
+                    </div>
+                </div>
+
+                <!-- 商家历史分析 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>商家历史分析</h2>
+                    </div>
+
+                    <div class="history-stats">
+                        <div class="stat-card">
+                            <div class="stat-value">28%</div>
+                            <div class="stat-label">平均溢价率</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">15</div>
+                            <div class="stat-label">历史提交数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">60%</div>
+                            <div class="stat-label">通过率</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">中</div>
+                            <div class="stat-label">信用等级</div>
+                        </div>
+                    </div>
+
+                    <h3 style="color: #2c3e50; margin-bottom: 1rem;">近期审核记录</h3>
+                    <div class="history-records">
+                        <div class="history-record">
+                            <div>
+                                <strong>食用油 5L</strong><br>
+                                <span style="color: #7f8c8d; font-size: 0.9rem;">2026-02-08</span>
+                            </div>
+                            <div>
+                                申报价: ¥85 | 市场价: ¥72 | 溢价: 18%
+                            </div>
+                            <div class="record-status approved">已通过</div>
+                        </div>
+                        <div class="history-record">
+                            <div>
+                                <strong>大豆油 5L</strong><br>
+                                <span style="color: #7f8c8d; font-size: 0.9rem;">2026-02-05</span>
+                            </div>
+                            <div>
+                                申报价: ¥95 | 市场价: ¥65 | 溢价: 46%
+                            </div>
+                            <div class="record-status rejected">已驳回</div>
+                        </div>
+                        <div class="history-record">
+                            <div>
+                                <strong>有机大米 10kg</strong><br>
+                                <span style="color: #7f8c8d; font-size: 0.9rem;">2026-02-01</span>
+                            </div>
+                            <div>
+                                申报价: ¥128 | 市场价: ¥115 | 溢价: 11%
+                            </div>
+                            <div class="record-status approved">已通过</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 审核操作 -->
+                <div class="card action-section">
+                    <div class="card-header">
+                        <h2>人工审核操作</h2>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn-approve" onclick="handleAction('approve')">
+                            ✅ 通过审核 (Ctrl+1)
+                        </button>
+                        <button class="btn-reject" onclick="handleAction('reject')">
+                            ❌ 驳回申请 (Ctrl+2)
+                        </button>
+                        <button class="btn-request" onclick="handleAction('request')">
+                            ❓ 要求补充信息 (Ctrl+3)
+                        </button>
+                    </div>
+
+                    <div class="comment-section">
+                        <label for="reviewComment">审核意见 <span style="color: #e74c3c;">*</span></label>
+                        <textarea id="reviewComment" placeholder="请输入详细的审核意见，说明审核理由..."></textarea>
+                    </div>
+
+                    <div class="shortcuts-hint">
+                        💡 快捷键提示：
+                        <kbd>Ctrl+1</kbd> 通过审核 |
+                        <kbd>Ctrl+2</kbd> 驳回申请 |
+                        <kbd>Ctrl+3</kbd> 要求补充信息
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 录入模态框 -->
+    <div class="modal" id="inputModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>新增商品信息</h2>
+                <button class="close-btn" onclick="closeInputModal()">×</button>
+            </div>
+
+            <!-- 录入方式选择 -->
+            <div class="input-method-tabs">
+                <button class="tab-btn active" onclick="switchTab('photo')">📸 拍照上传</button>
+                <button class="tab-btn" onclick="switchTab('manual')">✍️ 手动录入</button>
+            </div>
+
+            <!-- 拍照上传区域 -->
+            <div id="photoTab" class="tab-content">
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">
+                        <strong>点击或拖拽图片到此处上传</strong><br>
+                        <span style="font-size: 0.9rem;">支持 JPG、PNG 格式，AI将自动识别商品信息</span>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none" onchange="handleImageUpload(event)">
+                </div>
+
+                <div id="previewArea" style="display: none;">
+                    <img id="previewImage" class="preview-image" alt="预览">
+                    <div style="background: #e7f5ff; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <strong style="color: #1971c2;">🤖 AI识别结果：</strong>
+                        <div id="ocrResult" style="margin-top: 0.5rem;"></div>
+                    </div>
+                </div>
+
+                <!-- OCR识别后的表单 -->
+                <div id="ocrForm" style="display: none;">
+                    <div class="form-group">
+                        <label>选择商家 <span style="color: #e74c3c;">*</span></label>
+                        <select id="ocrMerchantSelect" required>
+                            <option value="">请选择已录入的商家</option>
+                            <option value="1">爱心超市（王府井店）- 北京市东城区</option>
+                            <option value="2">便利店（国贸店）- 北京市朝阳区</option>
+                            <option value="3">生鲜超市（中关村店）- 北京市海淀区</option>
+                            <option value="4">社区超市（望京店）- 北京市朝阳区</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>商品名称 <span style="color: #e74c3c;">*</span></label>
+                        <input type="text" id="ocrProductName" placeholder="AI自动识别">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>申报价格 <span style="color: #e74c3c;">*</span></label>
+                            <input type="number" id="ocrPrice" placeholder="AI自动识别">
+                        </div>
+                        <div class="form-group">
+                            <label>商品规格</label>
+                            <input type="text" id="ocrSpecification" placeholder="AI自动识别">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>商品类别</label>
+                            <select id="ocrCategory">
+                                <option>粮油米面</option>
+                                <option>肉禽蛋奶</option>
+                                <option>蔬菜水果</option>
+                                <option>调味品</option>
+                                <option>日用百货</option>
+                                <option>其他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>商品品牌</label>
+                            <input type="text" id="ocrBrand" placeholder="AI自动识别">
+                        </div>
+                    </div>
+                    <button class="btn-primary" style="width: 100%; margin-top: 1rem;" onclick="submitOCRForm()">
+                        确认提交
+                    </button>
+                </div>
+            </div>
+
+            <!-- 手动录入区域 -->
+            <div id="manualTab" class="tab-content" style="display: none;">
+                <form id="manualForm">
+                    <div class="form-group">
+                        <label>选择商家 <span style="color: #e74c3c;">*</span></label>
+                        <select id="merchantSelect" required>
+                            <option value="">请选择已录入的商家</option>
+                            <option value="1">爱心超市（王府井店）- 北京市东城区</option>
+                            <option value="2">便利店（国贸店）- 北京市朝阳区</option>
+                            <option value="3">生鲜超市（中关村店）- 北京市海淀区</option>
+                            <option value="4">社区超市（望京店）- 北京市朝阳区</option>
+                        </select>
+                        <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #7f8c8d;">
+                            💡 提示：商家信息已在店铺管理中录入，此处直接选择即可
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>商品名称 <span style="color: #e74c3c;">*</span></label>
+                        <input type="text" id="productName" placeholder="请输入商品名称，如：有机大米" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>申报价格 (元) <span style="color: #e74c3c;">*</span></label>
+                            <input type="number" id="price" step="0.01" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label>商品规格</label>
+                            <input type="text" id="specification" placeholder="如：5kg装、500ml等">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>商品类别 <span style="color: #e74c3c;">*</span></label>
+                            <select id="category" required>
+                                <option value="">请选择</option>
+                                <option>粮油米面</option>
+                                <option>肉禽蛋奶</option>
+                                <option>蔬菜水果</option>
+                                <option>调味品</option>
+                                <option>日用百货</option>
+                                <option>生活用品</option>
+                                <option>其他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>商品品牌</label>
+                            <input type="text" id="brand" placeholder="如：金龙鱼、伊利等">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>商品描述</label>
+                        <textarea id="description" style="min-height: 80px; padding: 0.8rem; border: 2px solid #e9ecef; border-radius: 8px; width: 100%;" placeholder="请输入商品的详细描述，如产地、特点等..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>上传商品图片</label>
+                        <input type="file" id="productImage" accept="image/*" style="width: 100%; padding: 0.8rem; border: 2px solid #e9ecef; border-radius: 8px;">
+                        <div style="margin-top: 0.5rem; font-size: 0.9rem; color: #7f8c8d;">
+                            📷 支持 JPG、PNG 格式，建议上传清晰的商品图片
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1rem;">
+                        提交审核
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知提示 -->
+    <div class="notification" id="notification">
+        <div id="notificationMessage"></div>
+    </div>
+
+    <script>
+        // 初始化价格对比图表
+        const ctx = document.getElementById('priceChart').getContext('2d');
+        
+        // 价格数据
+        const priceData = {
+            declared: 89.00,      // 申报价格
+            market: 65.00,        // 市场均价（基准）
+            regional: 62.50,      // 同区域均价
+            history: 78.00,       // 商家历史均价
+            suggested: 68.00      // 平台建议价
+        };
+        
+        // 计算相对于市场价的百分比
+        const calculatePercent = (value) => {
+            const diff = ((value - priceData.market) / priceData.market * 100).toFixed(1);
+            return diff > 0 ? `+${diff}%` : `${diff}%`;
+        };
+        
+        const priceChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['申报价格', '市场均价', '同区域均价', '商家历史均价', '平台建议价'],
+                datasets: [{
+                    label: '价格 (元)',
+                    data: [
+                        priceData.declared,
+                        priceData.market,
+                        priceData.regional,
+                        priceData.history,
+                        priceData.suggested
+                    ],
+                    backgroundColor: [
+                        'rgba(255, 107, 107, 0.8)',
+                        'rgba(81, 207, 102, 0.8)',
+                        'rgba(116, 192, 252, 0.8)',
+                        'rgba(255, 217, 61, 0.8)',
+                        'rgba(177, 151, 252, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgb(255, 107, 107)',
+                        'rgb(81, 207, 102)',
+                        'rgb(116, 192, 252)',
+                        'rgb(255, 217, 61)',
+                        'rgb(177, 151, 252)'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: '多维度价格对比分析',
+                        font: {
+                            size: 18,
+                            weight: 'bold'
+                        },
+                        padding: {
+                            bottom: 20
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = context.parsed.y;
+                                const percent = calculatePercent(value);
+                                return `价格: ¥${value} (${percent})`;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'top',
+                        formatter: function(value, context) {
+                            const percent = calculatePercent(value);
+                            return `¥${value}\n${percent}`;
+                        },
+                        font: {
+                            weight: 'bold',
+                            size: 14
+                        },
+                        color: '#2c3e50'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '¥' + value;
+                            },
+                            font: {
+                                size: 12
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: {
+                                size: 12,
+                                weight: '600'
+                            }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            },
+            plugins: [{
+                afterDatasetsDraw: function(chart) {
+                    const ctx = chart.ctx;
+                    chart.data.datasets.forEach(function(dataset, i) {
+                        const meta = chart.getDatasetMeta(i);
+                        meta.data.forEach(function(bar, index) {
+                            const value = dataset.data[index];
+                            const percent = calculatePercent(value);
+                            
+                            // 绘制价格
+                            ctx.fillStyle = '#2c3e50';
+                            ctx.font = 'bold 14px Arial';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'bottom';
+                            ctx.fillText('¥' + value, bar.x, bar.y - 25);
+                            
+                            // 绘制百分比
+                            ctx.fillStyle = value > priceData.market ? '#e74c3c' : '#27ae60';
+                            ctx.font = 'bold 12px Arial';
+                            ctx.fillText(percent, bar.x, bar.y - 10);
+                        });
+                    });
+                }
+            }]
+        });
+
+        // 审核操作处理
+        function handleAction(action) {
+            const comment = document.getElementById('reviewComment').value.trim();
+            
+            if (!comment) {
+                showNotification('请填写审核意见！', 'error');
+                return;
+            }
+
+            const actionText = {
+                'approve': '通过审核',
+                'reject': '驳回申请',
+                'request': '要求补充信息'
+            };
+
+            // 确认对话框
+            if (confirm(`确认要${actionText[action]}吗？\n\n审核意见：${comment}`)) {
+                // 模拟提交
+                setTimeout(() => {
+                    showNotification(`✅ ${actionText[action]}成功！审核意见已记录。`, 'success');
+                    
+                    // 清空评论框
+                    document.getElementById('reviewComment').value = '';
+                    
+                    // 模拟加载下一个商品
+                    setTimeout(() => {
+                        showNotification('📦 已自动加载下一个待审核商品', 'success');
+                    }, 2000);
+                }, 500);
+            }
+        }
+
+        // 快捷键支持
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case '1':
+                        e.preventDefault();
+                        handleAction('approve');
+                        break;
+                    case '2':
+                        e.preventDefault();
+                        handleAction('reject');
+                        break;
+                    case '3':
+                        e.preventDefault();
+                        handleAction('request');
+                        break;
+                }
+            }
+        });
+
+        // 显示录入模态框
+        function showInputModal() {
+            document.getElementById('inputModal').classList.add('active');
+        }
+
+        // 关闭录入模态框
+        function closeInputModal() {
+            document.getElementById('inputModal').classList.remove('active');
+            // 重置表单
+            document.getElementById('manualForm').reset();
+            document.getElementById('previewArea').style.display = 'none';
+            document.getElementById('ocrForm').style.display = 'none';
+            document.getElementById('uploadArea').style.display = 'block';
+        }
+
+        // 切换录入方式
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.getElementById('photoTab').style.display = tab === 'photo' ? 'block' : 'none';
+            document.getElementById('manualTab').style.display = tab === 'manual' ? 'block' : 'none';
+        }
+
+        // 处理图片上传
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // 显示预览
+                document.getElementById('uploadArea').style.display = 'none';
+                document.getElementById('previewArea').style.display = 'block';
+                document.getElementById('previewImage').src = e.target.result;
+
+                // 模拟OCR识别
+                setTimeout(() => {
+                    const ocrResult = {
+                        name: '有机大米',
+                        price: '89.00',
+                        category: '粮油米面'
+                    };
+
+                    document.getElementById('ocrResult').innerHTML = `
+                        <div style="color: #2c3e50;">
+                            <strong>商品名称：</strong>${ocrResult.name}<br>
+                            <strong>价格：</strong>¥${ocrResult.price}<br>
+                            <strong>类别：</strong>${ocrResult.category}
+                        </div>
+                    `;
+
+                    // 填充表单
+                    document.getElementById('ocrProductName').value = ocrResult.name;
+                    document.getElementById('ocrPrice').value = ocrResult.price;
+                    document.getElementById('ocrCategory').value = ocrResult.category;
+
+                    // 显示表单
+                    document.getElementById('ocrForm').style.display = 'block';
+
+                    showNotification('🤖 AI识别完成！请确认信息是否正确', 'success');
+                }, 1500);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 提交OCR表单
+        function submitOCRForm() {
+            const name = document.getElementById('ocrProductName').value;
+            const price = document.getElementById('ocrPrice').value;
+            
+            if (!name || !price) {
+                showNotification('请填写必填项！', 'error');
+                return;
+            }
+
+            showNotification('✅ 商品信息提交成功！已进入审核队列', 'success');
+            setTimeout(() => {
+                closeInputModal();
+            }, 1500);
+        }
+
+        // 手动录入表单提交
+        document.getElementById('manualForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showNotification('✅ 商品信息提交成功！已进入审核队列', 'success');
+            setTimeout(() => {
+                closeInputModal();
+            }, 1500);
+        });
+
+        // 加载商品
+        function loadProduct(id) {
+            const items = document.querySelectorAll('.pending-item');
+            items.forEach(item => item.classList.remove('active'));
+            event.target.closest('.pending-item').classList.add('active');
+            
+            showNotification('📦 商品信息加载中...', 'success');
+        }
+
+        // 显示通知
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            const messageEl = document.getElementById('notificationMessage');
+            
+            messageEl.textContent = message;
+            notification.className = `notification ${type} active`;
+            
+            setTimeout(() => {
+                notification.classList.remove('active');
+            }, 3000);
+        }
+
+        // 拖拽上传
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragging');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragging');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragging');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const event = { target: { files: [file] } };
+                handleImageUpload(event);
+            }
+        });
+
+        // 页面加载完成提示
+        window.addEventListener('load', function() {
+            console.log('🎉 数字关爱平台价格审核系统已加载完成！');
+        });
+    </script>
+</body>
+</html>
